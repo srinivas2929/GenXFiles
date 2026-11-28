@@ -1,0 +1,98 @@
+package in.genxworld.files.ui;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Shared frame for all GenX Files screens: flat dark background, header, status line, framed inputs. */
+public abstract class BaseScreen extends Screen {
+	protected final Screen parent;
+	private final List<EditBox> inputs = new ArrayList<>();
+	protected String status = "";
+	protected int statusColor = Theme.MUTED;
+	private long statusTime;
+	protected double progress = -1;
+
+	protected BaseScreen(Screen parent, String title) {
+		super(Component.literal(title));
+		this.parent = parent;
+	}
+
+	@Override
+	protected void init() {
+		inputs.clear();
+	}
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+		g.fill(0, 0, width, height, Theme.BG);
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+		for (EditBox box : inputs) {
+			if (!box.visible) continue;
+			int fx = box.getX() - 5, fy = box.getY() - 5;
+			g.fill(fx, fy, fx + box.getWidth() + 10, fy + box.getHeight() + 9, 0xFF1A1B1E);
+			g.outline(fx, fy, box.getWidth() + 10, box.getHeight() + 9, box.isFocused() ? Theme.ACCENT : Theme.BORDER);
+		}
+		super.extractRenderState(g, mouseX, mouseY, a);
+	}
+
+	/** A text field without the vanilla frame; the frame is drawn by this screen. Height on screen is 18 px. */
+	protected EditBox input(int x, int y, int w, String hint, String value) {
+		EditBox box = new EditBox(font, x + 5, y + 5, w - 10, 9, Component.literal(hint));
+		box.setBordered(false);
+		box.setMaxLength(1024);
+		box.setTextColor(Theme.TEXT);
+		box.setHint(Component.literal(hint).withStyle(Style.EMPTY.withColor(Theme.FAINT & 0xFFFFFF)));
+		box.setValue(value == null ? "" : value);
+		inputs.add(box);
+		addRenderableWidget(box);
+		return box;
+	}
+
+	protected void header(GuiGraphicsExtractor g, String title, String sub) {
+		g.fill(0, 0, width, 28, Theme.PANEL);
+		g.fill(0, 28, width, 29, Theme.BORDER);
+		g.fill(10, 9, 13, 19, Theme.ACCENT);
+		g.text(font, title, 18, 10, Theme.TEXT, false);
+		if (sub != null && !sub.isEmpty()) g.text(font, Theme.fit(font, sub, width / 2 - 30 - font.width(title)), 24 + font.width(title), 10, Theme.MUTED, false);
+	}
+
+	public void setStatus(String msg, int color) {
+		this.status = msg == null ? "" : msg;
+		this.statusColor = color;
+		this.statusTime = System.currentTimeMillis();
+	}
+
+	protected void statusLine(GuiGraphicsExtractor g, int y, int x0, int x1) {
+		if (progress >= 0 && progress < 1) {
+			int bw = 120;
+			int bx = x1 - bw;
+			g.fill(bx, y + 3, bx + bw, y + 7, 0xFF33363C);
+			g.fill(bx, y + 3, bx + (int) (bw * progress), y + 7, Theme.ACCENT);
+			x1 = bx - 8;
+		}
+		if (!status.isEmpty()) {
+			int c = statusColor;
+			if (c == Theme.OK && System.currentTimeMillis() - statusTime > 6000) c = Theme.MUTED;
+			g.text(font, Theme.fit(font, status, x1 - x0), x0, y, c, false);
+		}
+	}
+
+	@Override
+	public void onClose() {
+		minecraft.gui.setScreen(parent);
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+}

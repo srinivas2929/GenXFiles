@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "genxfiles-test",
+  "version": "1.0.0",
+  "name": "GenX Files tests",
+  "environment": "client",
+  "entrypoints": { "fabric-client-gametest": ["in.genxworld.files.test.GenXFilesGameTest"] },
+  "depends": { "genxfiles": "*", "fabric-client-gametest-api-v1": "*" }
+}

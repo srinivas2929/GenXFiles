@@ -1,0 +1,49 @@
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'microsoft'
+          java-version: '25'
+      - name: Install graphics drivers
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+      - name: Build
+        run: ./gradlew build --stacktrace 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+      - name: Client game test
+        if: success()
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt
+          echo 'version:4896' >> run/options.txt
+          echo 'preferredGraphicsBackend:"opengl"' >> run/options.txt
+          timeout 1500 ./gradlew runClientGametest --stacktrace 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
+      - name: Publish results to the ci-results branch
+        if: always()
+        run: |
+          mkdir -p /tmp/out
+          cp build.log test.log /tmp/out/ 2>/dev/null || true
+          cp build/libs/*.jar /tmp/out/ 2>/dev/null || true
+          cp -r run/screenshots /tmp/out/ 2>/dev/null || true
+          cp run/logs/latest.log /tmp/out/client-latest.log 2>/dev/null || true
+          cd /tmp/out
+          git init -q -b ci-results
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git add -A && git commit -qm "CI results for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GenXFiles
+          path: |
+            build/libs/*.jar
+            run/screenshots
