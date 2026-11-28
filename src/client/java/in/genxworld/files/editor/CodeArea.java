@@ -588,12 +588,21 @@ public final class CodeArea {
 		return e.key() == InputConstants.KEY_A + (letter - 'a');
 	}
 
+	/** Modifier state from the event, or from the live keyboard (some input sources send no modifiers). */
+	public static boolean ctrl(KeyEvent e) {
+		return e.hasControlDownWithQuirk() || Minecraft.getInstance().hasControlDown();
+	}
+
+	public static boolean shift(KeyEvent e) {
+		return e.hasShiftDown() || Minecraft.getInstance().hasShiftDown();
+	}
+
 	/** Editing keys. Returns true when the key was used. */
 	public boolean keyPressed(KeyEvent e) {
 		int key = e.key();
-		boolean ctrl = e.hasControlDownWithQuirk();
-		boolean shift = e.hasShiftDown();
-		boolean alt = e.hasAltDown();
+		boolean ctrl = ctrl(e);
+		boolean shift = shift(e);
+		boolean alt = e.hasAltDown() || Minecraft.getInstance().hasAltDown();
 
 		if (ctrl && !alt) {
 			if (shortcut(e, 'a')) { selectAll(); return true; }

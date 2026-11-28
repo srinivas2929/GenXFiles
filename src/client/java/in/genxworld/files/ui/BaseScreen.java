@@ -57,12 +57,19 @@ public abstract class BaseScreen extends Screen {
 		return box;
 	}
 
-	protected void header(GuiGraphicsExtractor g, String title, String sub) {
+	/** Header bar; text stays left of maxX (where the toolbar buttons start). */
+	protected void header(GuiGraphicsExtractor g, String title, String sub, int maxX) {
 		g.fill(0, 0, width, 28, Theme.PANEL);
 		g.fill(0, 28, width, 29, Theme.BORDER);
 		g.fill(10, 9, 13, 19, Theme.ACCENT);
-		g.text(font, title, 18, 10, Theme.TEXT, false);
-		if (sub != null && !sub.isEmpty()) g.text(font, Theme.fit(font, sub, width / 2 - 30 - font.width(title)), 24 + font.width(title), 10, Theme.MUTED, false);
+		String t = Theme.fit(font, title, Math.max(20, maxX - 18 - 8));
+		g.text(font, t, 18, 10, Theme.TEXT, false);
+		int sx = 26 + font.width(t);
+		if (sub != null && !sub.isEmpty() && maxX - sx > 30) g.text(font, Theme.fit(font, sub, maxX - sx - 8), sx, 10, Theme.MUTED, false);
+	}
+
+	protected void header(GuiGraphicsExtractor g, String title, String sub) {
+		header(g, title, sub, width - 12);
 	}
 
 	public void setStatus(String msg, int color) {

@@ -35,6 +35,7 @@ public class FileManagerScreen extends BaseScreen {
 	private final List<FlatButton> selectionButtons = new ArrayList<>();
 	private final List<FlatButton> readyButtons = new ArrayList<>();
 	private FlatButton openFolderButton;
+	private int toolbarX;
 
 	// breadcrumb hit boxes
 	private final List<int[]> crumbBoxes = new ArrayList<>();
@@ -64,7 +65,8 @@ public class FileManagerScreen extends BaseScreen {
 		bx = topButton(bx, 60, "Refresh", () -> load(path), "Reload this folder (F5)");
 		bx = topButton(bx, 78, "New folder", this::newFolder, "Create a folder here");
 		bx = topButton(bx, 70, "New file", this::newFile, "Create an empty file here (Ctrl+N)");
-		topButton(bx, 64, "Upload", this::upload, "Upload from your computer — or drag files onto this window");
+		bx = topButton(bx, 64, "Upload", this::upload, "Upload from your computer — or drag files onto this window");
+		toolbarX = bx + 6;
 
 		search = input(width - 12 - 170, 36, 170, "Filter this folder…", filter);
 		search.setResponder(v -> { filter = v; applyFilter(); });
@@ -297,7 +299,8 @@ public class FileManagerScreen extends BaseScreen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
 		FilesClient fc = FilesClient.get();
-		header(g, "GenX Files", fc.state() == FilesClient.State.READY ? "server " + fc.rootLabel() + "/ · GenXReload " + fc.pluginVersion() : "");
+		header(g, "GenX Files", fc.state() == FilesClient.State.READY ? fc.rootLabel() + "/ · GenXReload " + fc.pluginVersion() : "",
+				fc.state() == FilesClient.State.READY ? toolbarX - 8 : width - 12);
 
 		if (fc.state() != FilesClient.State.READY) {
 			drawNotReady(g, fc);
@@ -378,7 +381,9 @@ public class FileManagerScreen extends BaseScreen {
 		FilesClient.Entry sel = selectedEntry();
 		String info = sel != null ? (sel.dir() ? "Folder " + sel.name() : sel.name() + " · " + Theme.size(sel.size()))
 				: entries == null ? "" : count(entries, true) + " folders, " + count(entries, false) + " files";
-		g.text(font, Theme.fit(font, info, width - 12 - 450 - 12), 12, height - 38, Theme.TEXT, false);
+		int infoMax = width - 24;
+		for (FlatButton b : selectionButtons) if (b.visible) infoMax = Math.min(infoMax, b.getX() - 20);
+		if (infoMax > 30) g.text(font, Theme.fit(font, info, infoMax), 12, height - 38, Theme.TEXT, false);
 		statusLine(g, height - 16, 12, openFolderButton.visible ? width - 130 : width - 12);
 		super.extractRenderState(g, mouseX, mouseY, a);
 	}
@@ -450,8 +455,8 @@ public class FileManagerScreen extends BaseScreen {
 			return true;
 		}
 		if (FilesClient.get().state() != FilesClient.State.READY) return super.keyPressed(e);
-		if (e.hasControlDownWithQuirk() && (e.shortcutKey() == 'f' || e.key() == InputConstants.KEY_F)) { setFocused(search); return true; }
-		if (e.hasControlDownWithQuirk() && (e.shortcutKey() == 'n' || e.key() == InputConstants.KEY_N)) { newFile(); return true; }
+		if (in.genxworld.files.editor.CodeArea.ctrl(e) && (e.shortcutKey() == 'f' || e.key() == InputConstants.KEY_F)) { setFocused(search); return true; }
+		if (in.genxworld.files.editor.CodeArea.ctrl(e) && (e.shortcutKey() == 'n' || e.key() == InputConstants.KEY_N)) { newFile(); return true; }
 		if (e.key() == InputConstants.KEY_F5) { load(path); return true; }
 		if (typing) {
 			if (e.isConfirmation() || e.isDown()) { setFocused(null); if (selected < 0 && !shown.isEmpty()) selected = 0; updateButtons(); return true; }

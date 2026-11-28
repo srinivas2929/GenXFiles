@@ -25,6 +25,8 @@ public class EditorScreen extends BaseScreen {
 	private boolean crlf;
 	private String encodingLabel = "UTF-8";
 	private boolean saving;
+	private int toolbarX;
+	private int countX;
 
 	private boolean findOpen;
 	private EditBox findBox, replaceBox;
@@ -95,15 +97,19 @@ public class EditorScreen extends BaseScreen {
 		x -= 6 + 96; addRenderableWidget(new FlatButton(x, 5, 96, 18, "Save & reload", FlatButton.Kind.NORMAL, () -> save(true, true))
 				.tip("Save, then reload the plugin that owns this file (Ctrl+Shift+S)"));
 		x -= 6 + 56; addRenderableWidget(new FlatButton(x, 5, 56, 18, "Save", FlatButton.Kind.PRIMARY, () -> save(true, false)).tip("Save (Ctrl+S)"));
-		x -= 6 + 50; addRenderableWidget(new FlatButton(x, 5, 50, 18, "Find", FlatButton.Kind.GHOST, () -> openFind(false)).tip("Find / replace (Ctrl+F, Ctrl+H)"));
-		x -= 6 + 72; addRenderableWidget(new FlatButton(x, 5, 72, 18, "Go to line", FlatButton.Kind.GHOST, this::goToLinePrompt).tip("Ctrl+G"));
+		if (width >= 560) {
+			x -= 6 + 46; addRenderableWidget(new FlatButton(x, 5, 46, 18, "Find", FlatButton.Kind.NORMAL, () -> openFind(false)).tip("Find / replace (Ctrl+F, Ctrl+H)"));
+			x -= 6 + 70; addRenderableWidget(new FlatButton(x, 5, 70, 18, "Go to line", FlatButton.Kind.NORMAL, this::goToLinePrompt).tip("Ctrl+G"));
+		}
+		toolbarX = x;
 
 		int fy = 36;
-		findBox = input(12, fy, 180, "Find", findText);
+		int fw = Math.max(80, Math.min(180, (width - 12 - 26 - 26 - 62 - 74 - 30 - 70 - 34 - 18) / 2));
+		findBox = input(12, fy, fw, "Find", findText);
 		findBox.setResponder(v -> { findText = v; refreshMatches(); });
-		replaceBox = input(198, fy, 180, "Replace with", replaceText);
+		replaceBox = input(12 + fw + 6, fy, fw, "Replace with", replaceText);
 		replaceBox.setResponder(v -> replaceText = v);
-		int bx = 386;
+		int bx = 12 + fw * 2 + 14;
 		findButtons.add(addRenderableWidget(new FlatButton(bx, fy, 22, 18, "↑", FlatButton.Kind.NORMAL, () -> find(false)).tip("Previous (Shift+Enter / Shift+F3)")));
 		bx += 26;
 		findButtons.add(addRenderableWidget(new FlatButton(bx, fy, 22, 18, "↓", FlatButton.Kind.NORMAL, () -> find(true)).tip("Next (Enter / F3)")));
@@ -112,6 +118,7 @@ public class EditorScreen extends BaseScreen {
 		bx += 62;
 		findButtons.add(addRenderableWidget(new FlatButton(bx, fy, 70, 18, "Replace all", FlatButton.Kind.NORMAL, this::replaceAll)));
 		bx += 74;
+		countX = bx + 32;
 		caseButton = addRenderableWidget(new FlatButton(bx, fy, 26, 18, "Aa", matchCase ? FlatButton.Kind.PRIMARY : FlatButton.Kind.NORMAL, () -> {
 			matchCase = !matchCase;
 			refreshMatches();
@@ -287,12 +294,12 @@ public class EditorScreen extends BaseScreen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		header(g, Paths.name(path) + (area.isModified() ? "  ●" : ""), FilesClient.get().rootLabel() + "/" + path);
+		header(g, Paths.name(path) + (area.isModified() ? " ●" : ""), FilesClient.get().rootLabel() + "/" + path, toolbarX - 8);
 		if (findOpen) {
 			g.fill(0, 29, width, areaTop() - 1, Theme.PANEL);
 			g.fill(0, areaTop() - 1, width, areaTop(), Theme.BORDER);
 			String count = findText.isEmpty() ? "" : matches == 0 ? "No results" : matches + (matches == 1 ? " result" : " results");
-			g.text(font, count, 386 + 26 + 26 + 62 + 74 + 32, 41, matches == 0 && !findText.isEmpty() ? Theme.DANGER : Theme.MUTED, false);
+			g.text(font, Theme.fit(font, count, width - 40 - countX), countX, 41, matches == 0 && !findText.isEmpty() ? Theme.DANGER : Theme.MUTED, false);
 		}
 		area.render(g, mouseX, mouseY);
 
@@ -321,14 +328,14 @@ public class EditorScreen extends BaseScreen {
 
 	@Override
 	public boolean keyPressed(KeyEvent e) {
-		boolean ctrl = e.hasControlDownWithQuirk();
+		boolean ctrl = CodeArea.ctrl(e);
 		boolean inFind = getFocused() == findBox || getFocused() == replaceBox;
 
-		if (ctrl && key(e, 's')) { save(true, e.hasShiftDown()); return true; }
+		if (ctrl && key(e, 's')) { save(true, CodeArea.shift(e)); return true; }
 		if (ctrl && key(e, 'f')) { openFind(false); return true; }
 		if (ctrl && key(e, 'h')) { openFind(true); return true; }
 		if (ctrl && key(e, 'g')) { goToLinePrompt(); return true; }
-		if (e.key() == InputConstants.KEY_F3) { if (!findOpen) openFind(false); else find(!e.hasShiftDown()); return true; }
+		if (e.key() == InputConstants.KEY_F3) { if (!findOpen) openFind(false); else find(!CodeArea.shift(e)); return true; }
 
 		if (e.isEscape()) {
 			if (findOpen) { closeFind(); return true; }
@@ -338,7 +345,7 @@ public class EditorScreen extends BaseScreen {
 		}
 		if (inFind) {
 			if (e.isConfirmation()) {
-				if (getFocused() == replaceBox) replaceOne(); else find(!e.hasShiftDown());
+				if (getFocused() == replaceBox) replaceOne(); else find(!CodeArea.shift(e));
 				return true;
 			}
 			if (e.isCycleFocus()) { setFocused(getFocused() == findBox ? replaceBox : findBox); return true; }

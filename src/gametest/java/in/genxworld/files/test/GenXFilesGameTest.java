@@ -32,6 +32,8 @@ public class GenXFilesGameTest implements FabricClientGameTest {
 		} catch (IOException e) {
 			throw new RuntimeException(e);
 		}
+		ctx.getInput().resizeWindow(1280, 720);
+		ctx.waitTicks(2);
 		LocalTransport transport = new LocalTransport(root);
 		ctx.runOnClient(mc -> FilesClient.get().connect(transport));
 		check(FilesClient.get().state() == FilesClient.State.READY, "hello handshake");
