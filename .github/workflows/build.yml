@@ -25,6 +25,7 @@ jobs:
         run: |
           mkdir -p run && echo "eula=true" > run/eula.txt
           echo 'version:4896' >> run/options.txt
+          echo 'guiScale:2' >> run/options.txt
           echo 'preferredGraphicsBackend:"opengl"' >> run/options.txt
           timeout 1500 ./gradlew runClientGametest --stacktrace 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
       - name: Publish results to the ci-results branch

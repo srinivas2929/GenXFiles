@@ -113,7 +113,9 @@ public class GenXFilesGameTest implements FabricClientGameTest {
 		check(ctx.computeOnClient(mc -> area(mc).selectedText()).equalsIgnoreCase("prefix"), "Enter in find selects the match");
 		ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
 
-		// close editor → back to the manager
+		// Esc clears the selection, the next Esc closes the editor → back to the manager
+		ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		check(!ctx.computeOnClient(mc -> area(mc).hasSelection()), "Esc clears the selection");
 		ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		ctx.waitForScreen(FileManagerScreen.class);
 
