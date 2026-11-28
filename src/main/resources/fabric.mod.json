@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "genxfiles",
+  "version": "${version}",
+  "name": "GenX Files",
+  "description": "Edit server files from your client — a real code editor and file manager for servers running GenXReload.",
+  "authors": ["GEN X WORLD"],
+  "contact": { "homepage": "https://genxworld.in" },
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": { "client": ["in.genxworld.files.GenXFiles"] },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
