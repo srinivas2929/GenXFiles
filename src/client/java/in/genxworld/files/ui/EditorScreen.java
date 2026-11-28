@@ -310,7 +310,7 @@ public class EditorScreen extends BaseScreen {
 		String sel = area.hasSelection() ? "  (" + area.selectedText().length() + " selected)" : "";
 		String left = "Ln " + (area.caretLine() + 1) + ", Col " + (area.caretCol() + 1) + sel;
 		g.text(font, left, 8, sy + 5, Theme.TEXT, false);
-		String right = area.language().label + "   " + (crlf ? "CRLF" : "LF") + "   " + encodingLabel + (bom ? " BOM" : "") + "   " + area.indentLabel()
+		String right = Language.displayName(Paths.name(path)) + "   " + (crlf ? "CRLF" : "LF") + "   " + encodingLabel + (bom ? " BOM" : "") + "   " + area.indentLabel()
 				+ "   " + area.lineCount() + " lines";
 		int rw = font.width(right);
 		g.text(font, right, width - 8 - rw, sy + 5, Theme.MUTED, false);

@@ -384,6 +384,9 @@ public class FileManagerScreen extends BaseScreen {
 		int infoMax = width - 24;
 		for (FlatButton b : selectionButtons) if (b.visible) infoMax = Math.min(infoMax, b.getX() - 20);
 		if (infoMax > 30) g.text(font, Theme.fit(font, info, infoMax), 12, height - 38, Theme.TEXT, false);
+		if (status.isEmpty() && (progress < 0 || progress >= 1))
+			g.text(font, Theme.fit(font, "Drop files here to upload  ·  Enter open  ·  F2 rename  ·  Del delete  ·  Backspace up  ·  type to filter", width - 24),
+					12, height - 16, Theme.FAINT, false);
 		statusLine(g, height - 16, 12, openFolderButton.visible ? width - 130 : width - 12);
 		super.extractRenderState(g, mouseX, mouseY, a);
 	}

@@ -43,6 +43,39 @@ public enum Language {
 		};
 	}
 
+	/** Name for the status bar, e.g. "Java" rather than "Code". */
+	public static String displayName(String fileName) {
+		String n = fileName.toLowerCase(Locale.ROOT);
+		String ext = n.lastIndexOf('.') < 0 ? "" : n.substring(n.lastIndexOf('.') + 1);
+		return switch (ext) {
+			case "java" -> "Java";
+			case "js", "mjs", "cjs" -> "JavaScript";
+			case "ts" -> "TypeScript";
+			case "kt", "kts" -> "Kotlin";
+			case "groovy", "gradle" -> "Groovy";
+			case "c", "h" -> "C";
+			case "cpp" -> "C++";
+			case "cs" -> "C#";
+			case "go" -> "Go";
+			case "rs" -> "Rust";
+			case "lua" -> "Lua";
+			case "php" -> "PHP";
+			case "css", "scss" -> "CSS";
+			case "py" -> "Python";
+			case "rb" -> "Ruby";
+			case "bat", "cmd" -> "Batch";
+			case "ps1" -> "PowerShell";
+			case "html", "htm", "xhtml" -> "HTML";
+			case "svg" -> "SVG";
+			case "conf", "cfg", "ini" -> "Config";
+			case "mcmeta" -> "JSON";
+			case "txt" -> "Text";
+			case "log" -> "Log";
+			case "csv" -> "CSV";
+			default -> of(fileName).label;
+		};
+	}
+
 	public static boolean isText(String fileName) {
 		String n = fileName.toLowerCase(Locale.ROOT);
 		if (of(fileName) != PLAIN) return true;

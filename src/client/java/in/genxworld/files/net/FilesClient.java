@@ -243,6 +243,14 @@ public final class FilesClient {
 		transport.send(frame(w));
 	}
 
+	/** Drops Java class names and "See https://…" tails from parser errors so they read like sentences. */
+	static String clean(String msg) {
+		String m = msg.replaceAll("(?:[a-z]\\w*\\.)+[A-Z]\\w*(?:Exception|Error): ", "");
+		m = m.replaceAll("\\s*See https?://\\S+", "");
+		m = m.replace("\r", "").trim();
+		return m.isEmpty() ? msg : m;
+	}
+
 	/** A message from the server. */
 	public void handle(byte[] message) {
 		try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(message))) {
@@ -283,7 +291,7 @@ public final class FilesClient {
 				case S_ERROR -> {
 					String msg = in.readUTF();
 					int line = in.readInt();
-					if (r != null) r.error(new Failure(msg, line));
+					if (r != null) r.error(new Failure(clean(msg), line));
 				}
 				case S_NOTICE -> {
 					String msg = in.readUTF();
