@@ -4,6 +4,10 @@ plugins {
 
 base { archivesName = 'GenXFiles' }
 
+loom {
+	splitEnvironmentSourceSets()
+}
+
 sourceSets {
 	gametest {
 		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output + sourceSets.client.compileClasspath + sourceSets.client.output
@@ -12,7 +16,6 @@ sourceSets {
 }
 
 loom {
-	splitEnvironmentSourceSets()
 	mods {
 		"genxfiles" {
 			sourceSet sourceSets.main
@@ -27,7 +30,6 @@ loom {
 			client()
 			name "Client Game Test"
 			vmArg "-Dfabric.client.gametest"
-			vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
 			source sourceSets.gametest
 			runDir "run"
 		}
