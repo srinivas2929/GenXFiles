@@ -40,6 +40,11 @@ public final class LocalTransport implements Transport {
 		}
 	}
 
+	/** What GenXReload pushes during a reload. */
+	public void pushState(boolean active, String title, int step, int total, String label) {
+		reply(o -> { o.writeByte(7); o.writeInt(0); o.writeBoolean(active); o.writeUTF(title); o.writeInt(step); o.writeInt(total); o.writeUTF(label); o.writeBoolean(true); });
+	}
+
 	private void ok(int req, String msg, long mod) { reply(o -> { o.writeByte(4); o.writeInt(req); o.writeUTF(msg); o.writeLong(mod); }); }
 	private void err(int req, String msg, int line) { reply(o -> { o.writeByte(5); o.writeInt(req); o.writeUTF(msg); o.writeInt(line); }); }
 

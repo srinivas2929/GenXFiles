@@ -188,6 +188,7 @@ public class FileManagerScreen extends BaseScreen {
 	}
 
 	private void newFile() {
+		if (blockedByReload()) return;
 		minecraft.gui.setScreen(new PromptScreen(this, "New file", "File name", "config.yml", "Create", n -> {
 			String bad = PromptScreen.checkName(n);
 			return bad != null ? bad : exists(n) ? "Something with that name is already here." : null;
@@ -202,6 +203,7 @@ public class FileManagerScreen extends BaseScreen {
 	}
 
 	private void newFolder() {
+		if (blockedByReload()) return;
 		minecraft.gui.setScreen(new PromptScreen(this, "New folder", "Folder name", "new-folder", "Create", n -> {
 			String bad = PromptScreen.checkName(n);
 			return bad != null ? bad : exists(n) ? "Something with that name is already here." : null;
@@ -212,6 +214,7 @@ public class FileManagerScreen extends BaseScreen {
 	}
 
 	private void renameSelected() {
+		if (blockedByReload()) return;
 		FilesClient.Entry e = selectedEntry();
 		if (e == null) return;
 		minecraft.gui.setScreen(new PromptScreen(this, "Rename " + (e.dir() ? "folder" : "file"), "New name", e.name(), "Rename", n -> {
@@ -226,6 +229,7 @@ public class FileManagerScreen extends BaseScreen {
 	}
 
 	private void deleteSelected() {
+		if (blockedByReload()) return;
 		FilesClient.Entry e = selectedEntry();
 		if (e == null) return;
 		String what = e.dir() ? "the folder " + e.name() + " and everything in it" : e.name();
@@ -255,6 +259,7 @@ public class FileManagerScreen extends BaseScreen {
 	}
 
 	private void upload() {
+		if (blockedByReload()) return;
 		minecraft.gui.setScreen(new UploadScreen(this, path, null));
 	}
 
@@ -288,8 +293,14 @@ public class FileManagerScreen extends BaseScreen {
 
 	// ───────────────────────────── rendering ─────────────────────────────
 
+	private int seenReloads = FilesClient.get().reloadsFinished();
+
 	@Override
 	public void tick() {
+		if (FilesClient.get().reloadsFinished() != seenReloads) {
+			seenReloads = FilesClient.get().reloadsFinished();
+			if (FilesClient.get().state() == FilesClient.State.READY) { load(path); setStatus("Server reload finished — folder refreshed", Theme.OK); }
+		}
 		if (FilesClient.get().state() == FilesClient.State.READY && entries == null && !loading && loadError == null) {
 			rebuildWidgets();
 		}

@@ -18,11 +18,28 @@ import java.util.function.Consumer;
  */
 public final class FilesClient {
 	public static final int PROTOCOL = 1;
-	public static final String MOD_VERSION = "1.0.0";
+	public static final String MOD_VERSION = "1.1.0";
 
 	private static final byte C_HELLO = 1, C_LIST = 2, C_READ = 3, C_WRITE_BEGIN = 4, C_WRITE_CHUNK = 5, C_WRITE_COMMIT = 6,
 			C_MKDIR = 7, C_DELETE = 8, C_RENAME = 9, C_RELOAD = 10, C_STAT = 11, C_CANCEL = 12;
-	private static final byte S_HELLO = 1, S_LIST = 2, S_DATA = 3, S_OK = 4, S_ERROR = 5, S_NOTICE = 6;
+	private static final byte S_HELLO = 1, S_LIST = 2, S_DATA = 3, S_OK = 4, S_ERROR = 5, S_NOTICE = 6, S_STATE = 7;
+
+	/** Live reload progress pushed by GenXReload 1.10+. */
+	public record ReloadState(boolean active, String title, int step, int total, String label, boolean holdingWorld, long since) {
+		public static final ReloadState IDLE = new ReloadState(false, "", 0, 0, "", false, 0);
+
+		public double progress() {
+			return total <= 0 ? 0 : Math.min(1.0, step / (double) total);
+		}
+	}
+
+	private ReloadState reloadState = ReloadState.IDLE;
+	private int reloadsFinished;
+
+	public ReloadState reloadState() { return reloadState; }
+
+	/** Goes up by one every time a server reload finishes (screens use it to refresh). */
+	public int reloadsFinished() { return reloadsFinished; }
 
 	public record Entry(String name, boolean dir, long size, long modified, String owner) {}
 
@@ -73,6 +90,7 @@ public final class FilesClient {
 	public void reset() {
 		transport = null;
 		state = State.NONE;
+		reloadState = ReloadState.IDLE;
 		pending.clear();
 		outgoing.clear();
 		sentHooks.clear();
@@ -292,6 +310,16 @@ public final class FilesClient {
 					String msg = in.readUTF();
 					int line = in.readInt();
 					if (r != null) r.error(new Failure(clean(msg), line));
+				}
+				case S_STATE -> {
+					boolean active = in.readBoolean();
+					String title = in.readUTF();
+					int step = in.readInt(), total = in.readInt();
+					String label = in.readUTF();
+					boolean holding = in.readBoolean();
+					if (reloadState.active() && !active) reloadsFinished++;
+					long since = active && reloadState.active() ? reloadState.since() : System.currentTimeMillis();
+					reloadState = new ReloadState(active, title, step, total, label, holding, since);
 				}
 				case S_NOTICE -> {
 					String msg = in.readUTF();

@@ -42,6 +42,31 @@ public abstract class BaseScreen extends Screen {
 			g.outline(fx, fy, box.getWidth() + 10, box.getHeight() + 9, box.isFocused() ? Theme.ACCENT : Theme.BORDER);
 		}
 		super.extractRenderState(g, mouseX, mouseY, a);
+		reloadBanner(g);
+	}
+
+	/** While the server reloads plugins: a strip under the header with live progress. */
+	private void reloadBanner(GuiGraphicsExtractor g) {
+		var rs = in.genxworld.files.net.FilesClient.get().reloadState();
+		if (!rs.active()) return;
+		int y = 29, h = 18;
+		g.fill(0, y, width, y + h, 0xF0352A12);
+		g.fill(0, y + h - 1, width, y + h, Theme.WARN);
+		int barW = Math.min(140, width / 4);
+		int bx = width - 12 - barW;
+		g.fill(bx, y + 7, bx + barW, y + 11, 0xFF4A3A1A);
+		g.fill(bx, y + 7, bx + (int) (barW * rs.progress()), y + 11, Theme.WARN);
+		String count = rs.total() > 0 ? " (" + rs.step() + "/" + rs.total() + ")" : "";
+		String text = "⟳ Server is reloading " + rs.title() + count + (rs.label().isEmpty() ? "" : " — " + rs.label())
+				+ " · saving is paused";
+		g.text(font, Theme.fit(font, text, bx - 24), 12, y + 5, 0xFFFFD58A, false);
+	}
+
+	/** True (and shows why) while the server is reloading. */
+	protected boolean blockedByReload() {
+		if (!in.genxworld.files.net.FilesClient.get().reloadState().active()) return false;
+		setStatus("The server is reloading plugins — try again when it's done.", Theme.WARN);
+		return true;
 	}
 
 	/** A text field without the vanilla frame; the frame is drawn by this screen. Height on screen is 18 px. */

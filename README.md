@@ -8,6 +8,8 @@ It talks to **GenXReload 1.9+** on the server over the `genxreload:files` plugin
   TOML, XML/HTML, Java/JS/Kotlin and similar, shell/Python, SQL and Markdown, plus MiniMessage tags and `&` colour
   codes inside strings.
 * Saves are checked on the server (YAML/JSON). If there's a mistake the editor jumps to the line.
+* While GenXReload reloads plugins, a banner shows the live progress, saving is paused, and the folder refreshes
+  when it's done (GenXReload 1.10+).
 
 ## Editor keys
 

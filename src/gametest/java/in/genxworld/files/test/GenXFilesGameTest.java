@@ -204,11 +204,39 @@ public class GenXFilesGameTest implements FabricClientGameTest {
 		ctx.waitForScreen(FileManagerScreen.class);
 		check(new File(root, "Essentials/kits.yml").isFile(), "Esc cancels delete");
 
+		// ── server reload in progress: banner, saving paused, folder refreshed afterwards
+		ctx.runOnClient(mc -> {
+			try {
+				byte[] b = Files.readAllBytes(new File(root, "config.yml").toPath());
+				mc.gui.setScreen(new EditorScreen(new FileManagerScreen(null, ""), "config.yml", b, new File(root, "config.yml").lastModified()));
+			} catch (IOException e) {
+				throw new RuntimeException(e);
+			}
+		});
+		ctx.waitTicks(3);
+		ctx.runOnClient(mc -> transport.pushState(true, "all plugins", 12, 34, "Enabling LuckPerms"));
+		check(ctx.computeOnClient(mc -> FilesClient.get().reloadState().active()), "reload state received");
+		ctx.getInput().typeChars("x");
+		ctx.getInput().holdControl();
+		ctx.getInput().pressKey(InputConstants.KEY_S);
+		ctx.getInput().releaseControl();
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("15-reload-banner");
+		check(!read("config.yml").startsWith("x"), "saving is paused during a reload");
+		int before = ctx.computeOnClient(mc -> FilesClient.get().reloadsFinished());
+		ctx.runOnClient(mc -> transport.pushState(false, "all plugins", 34, 34, "Done"));
+		check(ctx.computeOnClient(mc -> FilesClient.get().reloadsFinished()) == before + 1, "reload finish noticed");
+		ctx.getInput().holdControl();
+		ctx.getInput().pressKey(InputConstants.KEY_S);
+		ctx.getInput().releaseControl();
+		ctx.waitTicks(3);
+		check(read("config.yml").startsWith("x"), "saving works again after the reload");
+
 		// not-connected screen
 		ctx.runOnClient(mc -> FilesClient.get().reset());
 		ctx.setScreen(() -> new FileManagerScreen(null, ""));
 		ctx.waitTicks(2);
-		ctx.takeScreenshot("15-not-connected");
+		ctx.takeScreenshot("16-not-connected");
 		ctx.setScreen(() -> null);
 	}
 

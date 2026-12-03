@@ -215,6 +215,7 @@ public class EditorScreen extends BaseScreen {
 
 	private void save(boolean validate, boolean reloadAfter, long expected, Runnable after) {
 		if (saving) return;
+		if (blockedByReload()) return;
 		if (FilesClient.get().state() != FilesClient.State.READY) { setStatus("Not connected to the server — can't save.", Theme.DANGER); return; }
 		saving = true;
 		byte[] data = encode();
